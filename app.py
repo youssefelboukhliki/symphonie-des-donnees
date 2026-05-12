@@ -1,14 +1,25 @@
 import os
 import random
-import joblib
 import numpy as np
-from flask import Flask, render_template, request, redirect, url_for, flash, send_from_directory
+
+from flask import (
+    Flask,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    flash,
+    send_from_directory,
+)
+
 from PIL import Image
-from sklearn.model_selection import train_test_split
-from sklearn.tree import DecisionTreeClassifier
-from sklearn.metrics import accuracy_score
+
 from services.db import get_connection
-from services.utils import allowed_file, sanitize_filename, ensure_directories
+from services.utils import allowed_file, ensure_directories
+from services.file_service import save_uploaded_file_with_unique_name
+from services.model_service import launch_training
+from services.prediction_service import load_model, predict
+
 
 app = Flask(__name__)
 app.secret_key = "symphonie-secret-key"
@@ -17,7 +28,7 @@ RAW_UPLOAD_FOLDER = "uploads/raw"
 PROCESSED_UPLOAD_FOLDER = "uploads/processed"
 PREDICTIONS_FOLDER = "uploads/predictions"
 MODELS_FOLDER = "models"
-MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
+MAX_FILE_SIZE = 10 * 1024 * 1024
 
 app.config["RAW_UPLOAD_FOLDER"] = RAW_UPLOAD_FOLDER
 app.config["PROCESSED_UPLOAD_FOLDER"] = PROCESSED_UPLOAD_FOLDER
@@ -33,6 +44,7 @@ os.makedirs(PREDICTIONS_FOLDER, exist_ok=True)
 def log_action(action_type: str, target_id=None, details: str = ""):
     conn = get_connection()
     cursor = conn.cursor()
+
     cursor.execute(
         """
         INSERT INTO logs (action_type, target_id, details)
@@ -40,6 +52,7 @@ def log_action(action_type: str, target_id=None, details: str = ""):
         """,
         (action_type, target_id, details),
     )
+
     conn.commit()
     conn.close()
 
@@ -76,6 +89,7 @@ def split_files(file_ids):
             split_type = "validation"
         else:
             split_type = "test"
+
         result.append((file_id, split_type))
 
     return result
@@ -157,8 +171,10 @@ def index():
         total_datasets=total_datasets,
         total_versions=total_versions,
         total_models=total_models,
-        last_accuracy=last_accuracy
+        last_accuracy=last_accuracy,
     )
+
+
 @app.route("/dashboard")
 def dashboard():
     conn = get_connection()
@@ -237,7 +253,7 @@ def dashboard():
         files_by_category=files_by_category,
         logs_by_action=logs_by_action,
         recent_logs=recent_logs,
-        recent_models=recent_models
+        recent_models=recent_models,
     )
 
 
@@ -254,6 +270,7 @@ def logs():
     logs_list = cursor.fetchall()
 
     conn.close()
+
     return render_template("logs.html", logs=logs_list)
 
 
@@ -275,25 +292,27 @@ def upload_file():
             return redirect(url_for("upload_file"))
 
         if not allowed_file(file.filename):
-            flash("Format non autorisé. Utilisez png, jpg, jpeg, gif, bmp ou webp.", "danger")
+            flash(
+                "Format non autorisé. Utilisez png, jpg, jpeg, gif, bmp ou webp.",
+                "danger",
+            )
             return redirect(url_for("upload_file"))
 
-        original_name = file.filename
-        safe_name = sanitize_filename(original_name)
+        try:
+            saved_file = save_uploaded_file_with_unique_name(
+                file,
+                app.config["RAW_UPLOAD_FOLDER"],
+            )
 
-        filename = safe_name
-        base_name, extension = os.path.splitext(safe_name)
-        counter = 1
-        save_path = os.path.join(app.config["RAW_UPLOAD_FOLDER"], filename)
+            filename = saved_file["filename"]
+            original_name = saved_file["original_name"]
+            save_path = saved_file["save_path"]
+            file_size = saved_file["file_size"]
+            file_type = saved_file["file_type"]
 
-        while os.path.exists(save_path):
-            filename = f"{base_name}_{counter}{extension}"
-            save_path = os.path.join(app.config["RAW_UPLOAD_FOLDER"], filename)
-            counter += 1
-
-        file.save(save_path)
-        file_size = os.path.getsize(save_path)
-        file_type = extension.replace(".", "").lower()
+        except Exception as e:
+            flash(f"Erreur lors de l'importation : {str(e)}", "danger")
+            return redirect(url_for("upload_file"))
 
         conn = get_connection()
         cursor = conn.cursor()
@@ -421,7 +440,7 @@ def file_detail(file_id):
         file=file,
         transformations=transformations,
         raw_image_path=raw_image_path,
-        processed_image_path=processed_image_path
+        processed_image_path=processed_image_path,
     )
 
 
@@ -454,7 +473,10 @@ def process_file(file_id):
     try:
         base_name, extension = os.path.splitext(filename)
         processed_filename = f"{base_name}_processed{extension}"
-        processed_path = os.path.join(app.config["PROCESSED_UPLOAD_FOLDER"], processed_filename)
+        processed_path = os.path.join(
+            app.config["PROCESSED_UPLOAD_FOLDER"],
+            processed_filename,
+        )
 
         with Image.open(raw_path) as img:
             img = img.convert("RGB")
@@ -517,6 +539,7 @@ def datasets():
     datasets_list = cursor.fetchall()
 
     conn.close()
+
     return render_template("datasets.html", datasets=datasets_list)
 
 
@@ -535,6 +558,7 @@ def create_dataset():
 
         cursor.execute("SELECT id FROM datasets WHERE name = ?", (name,))
         existing = cursor.fetchone()
+
         if existing:
             conn.close()
             flash("Un dataset avec ce nom existe déjà.", "danger")
@@ -641,13 +665,14 @@ def dataset_detail(dataset_id):
         files = cursor.fetchall()
 
         counts = {"train": 0, "validation": 0, "test": 0}
+
         for item in files:
             counts[item["split_type"]] += 1
 
         version_details.append({
             "version": version,
             "files": files,
-            "counts": counts
+            "counts": counts,
         })
 
     conn.close()
@@ -655,7 +680,7 @@ def dataset_detail(dataset_id):
     return render_template(
         "dataset_detail.html",
         dataset=dataset,
-        version_details=version_details
+        version_details=version_details,
     )
 
 
@@ -757,7 +782,12 @@ def training_page():
     trained_models = cursor.fetchall()
 
     conn.close()
-    return render_template("training.html", versions=versions, trained_models=trained_models)
+
+    return render_template(
+        "training.html",
+        versions=versions,
+        trained_models=trained_models,
+    )
 
 
 @app.route("/training/run", methods=["POST"])
@@ -804,7 +834,10 @@ def run_training():
     conn.close()
 
     if len(rows) < 4:
-        flash("Pas assez de données. Ajoute au moins 4 images traitées et catégorisées, idéalement 2 par catégorie.", "danger")
+        flash(
+            "Pas assez de données. Ajoute au moins 4 images traitées et catégorisées, idéalement 2 par catégorie.",
+            "danger",
+        )
         return redirect(url_for("training_page"))
 
     X = []
@@ -829,11 +862,13 @@ def run_training():
         return redirect(url_for("training_page"))
 
     unique_classes = list(set(y))
+
     if len(unique_classes) < 2:
         flash("Le training nécessite au moins 2 catégories différentes.", "danger")
         return redirect(url_for("training_page"))
 
     class_counts = {}
+
     for label in y:
         class_counts[label] = class_counts.get(label, 0) + 1
 
@@ -845,23 +880,20 @@ def run_training():
     X = np.array(X)
     y = np.array(y)
 
+    model_filename = f"model_dataset_v{version_info['version_id']}.joblib"
+    model_path = os.path.join(app.config["MODELS_FOLDER"], model_filename)
+
     try:
-        X_train, X_test, y_train, y_test = train_test_split(
-            X, y, test_size=0.3, random_state=42, stratify=y
-        )
+        training_result = launch_training(X, y, model_path)
+        accuracy = training_result["accuracy"]
+
     except ValueError:
         flash("Répartition impossible. Ajoute plus d’images dans chaque catégorie.", "danger")
         return redirect(url_for("training_page"))
 
-    model = DecisionTreeClassifier(random_state=42)
-    model.fit(X_train, y_train)
-
-    y_pred = model.predict(X_test)
-    accuracy = float(accuracy_score(y_test, y_pred))
-
-    model_filename = f"model_dataset_v{version_info['version_id']}.joblib"
-    model_path = os.path.join(app.config["MODELS_FOLDER"], model_filename)
-    joblib.dump(model, model_path)
+    except Exception as e:
+        flash(f"Erreur lors du training : {str(e)}", "danger")
+        return redirect(url_for("training_page"))
 
     conn = get_connection()
     cursor = conn.cursor()
@@ -880,7 +912,7 @@ def run_training():
         model_name,
         int(dataset_version_id),
         accuracy,
-        model_path
+        model_path,
     ))
 
     model_id = cursor.lastrowid
@@ -930,7 +962,7 @@ def prediction_page():
                 models=models,
                 prediction_result=prediction_result,
                 selected_model=selected_model,
-                preview_image_path=preview_image_path
+                preview_image_path=preview_image_path,
             )
 
         if "file" not in request.files:
@@ -940,7 +972,7 @@ def prediction_page():
                 models=models,
                 prediction_result=prediction_result,
                 selected_model=selected_model,
-                preview_image_path=preview_image_path
+                preview_image_path=preview_image_path,
             )
 
         file = request.files["file"]
@@ -952,7 +984,7 @@ def prediction_page():
                 models=models,
                 prediction_result=prediction_result,
                 selected_model=selected_model,
-                preview_image_path=preview_image_path
+                preview_image_path=preview_image_path,
             )
 
         if not allowed_file(file.filename):
@@ -962,11 +994,12 @@ def prediction_page():
                 models=models,
                 prediction_result=prediction_result,
                 selected_model=selected_model,
-                preview_image_path=preview_image_path
+                preview_image_path=preview_image_path,
             )
 
         conn = get_connection()
         cursor = conn.cursor()
+
         cursor.execute("""
             SELECT
                 id,
@@ -978,6 +1011,7 @@ def prediction_page():
             WHERE id = ?
         """, (model_id,))
         selected_model = cursor.fetchone()
+
         conn.close()
 
         if not selected_model:
@@ -987,10 +1021,11 @@ def prediction_page():
                 models=models,
                 prediction_result=prediction_result,
                 selected_model=selected_model,
-                preview_image_path=preview_image_path
+                preview_image_path=preview_image_path,
             )
 
         model_path = selected_model["model_path"]
+
         if not model_path or not os.path.exists(model_path):
             flash("Le fichier du modèle est introuvable sur le disque.", "danger")
             return render_template(
@@ -998,30 +1033,24 @@ def prediction_page():
                 models=models,
                 prediction_result=prediction_result,
                 selected_model=selected_model,
-                preview_image_path=preview_image_path
+                preview_image_path=preview_image_path,
             )
 
-        original_name = file.filename
-        safe_name = sanitize_filename(original_name)
-
-        filename = safe_name
-        base_name, extension = os.path.splitext(safe_name)
-        counter = 1
-        save_path = os.path.join(app.config["PREDICTIONS_FOLDER"], filename)
-
-        while os.path.exists(save_path):
-            filename = f"{base_name}_{counter}{extension}"
-            save_path = os.path.join(app.config["PREDICTIONS_FOLDER"], filename)
-            counter += 1
-
         try:
-            file.save(save_path)
+            saved_file = save_uploaded_file_with_unique_name(
+                file,
+                app.config["PREDICTIONS_FOLDER"],
+            )
+
+            save_path = saved_file["save_path"]
 
             features = extract_image_features(save_path)
-            model = joblib.load(model_path)
-            prediction = model.predict([features])[0]
+
+            model = load_model(model_path)
+            prediction = predict(model, features)
 
             prediction_result = str(prediction)
+
             preview_relative = save_path.replace("\\", "/").replace("uploads/", "")
             preview_image_path = url_for("uploaded_file", filename=preview_relative)
 
@@ -1041,7 +1070,7 @@ def prediction_page():
         models=models,
         prediction_result=prediction_result,
         selected_model=selected_model,
-        preview_image_path=preview_image_path
+        preview_image_path=preview_image_path,
     )
 
 
