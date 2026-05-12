@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h3>Créer un dataset</h3>
+        <p>Le dataset utilisera automatiquement les fichiers traités disponibles.</p>
+    </div>
+</section>
+
+<div class="content-grid">
+    <div class="panel">
+        <div class="panel-head">
+            <h4>Nouveau dataset</h4>
+        </div>
+
+        <form method="POST" class="form-stack">
+            <div class="form-group">
+                <label for="name">Nom du dataset</label>
+                <input type="text" id="name" name="name" placeholder="Ex: dataset_images_territoriales" required>
+            </div>
+
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" rows="5" placeholder="Décris l’objectif du dataset"></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Créer le dataset</button>
+        </form>
+    </div>
+
+    <div class="panel">
+        <div class="panel-head">
+            <h4>Fonctionnement</h4>
+        </div>
+
+        <div class="info-list">
+            <div><span>Source</span><strong>Fichiers traités</strong></div>
+            <div><span>Version initiale</span><strong>Créée automatiquement</strong></div>
+            <div><span>Split</span><strong>Train / Validation / Test</strong></div>
+        </div>
+    </div>
+</div>
+{% endblock %}

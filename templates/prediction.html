@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h3>Prediction</h3>
+        <p>Utilise un modèle entraîné pour prédire la catégorie d’une image.</p>
+    </div>
+</section>
+
+<div class="content-grid">
+    <div class="panel">
+        <div class="panel-head">
+            <h4>Nouvelle prédiction</h4>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" class="form-stack">
+            <div class="form-group">
+                <label for="model_id">Modèle</label>
+                <select id="model_id" name="model_id" required>
+                    <option value="">Sélectionner un modèle</option>
+                    {% for model in models %}
+                        <option value="{{ model['id'] }}">
+                            {{ model["model_name"] }} | acc={{ "%.4f"|format(model["accuracy"]) if model["accuracy"] is not none else "-" }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="file">Image</label>
+                <input type="file" id="file" name="file" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Lancer la prédiction</button>
+        </form>
+    </div>
+
+    <div class="panel">
+        <div class="panel-head">
+            <h4>Résultat</h4>
+        </div>
+
+        {% if prediction_result %}
+            <div class="prediction-result">
+                <span>Catégorie prédite</span>
+                <strong>{{ prediction_result }}</strong>
+            </div>
+
+            {% if selected_model %}
+            <div class="info-list">
+                <div><span>Modèle</span><strong>{{ selected_model["model_name"] }}</strong></div>
+                <div><span>Accuracy</span><strong>{{ "%.4f"|format(selected_model["accuracy"]) if selected_model["accuracy"] is not none else "-" }}</strong></div>
+                <div><span>Date</span><strong>{{ selected_model["trained_at"] }}</strong></div>
+            </div>
+            {% endif %}
+
+            {% if preview_image_path %}
+                <img src="{{ preview_image_path }}" alt="Image analysée" class="preview-image mt-24">
+            {% endif %}
+        {% else %}
+            <div class="empty-box left">
+                <h4>Aucun résultat pour le moment</h4>
+                <p>Sélectionne un modèle et ajoute une image pour obtenir une prédiction.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="panel mt-24">
+    <div class="panel-head">
+        <h4>Modèles disponibles</h4>
+    </div>
+
+    <div class="table-shell">
+        <table class="pro-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nom modèle</th>
+                    <th>Version dataset</th>
+                    <th>Accuracy</th>
+                    <th>Chemin</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for model in models %}
+                <tr>
+                    <td>{{ model["id"] }}</td>
+                    <td>{{ model["model_name"] }}</td>
+                    <td>{{ model["dataset_version_id"] }}</td>
+                    <td>{{ "%.4f"|format(model["accuracy"]) if model["accuracy"] is not none else "-" }}</td>
+                    <td>{{ model["model_path"] }}</td>
+                    <td>{{ model["trained_at"] }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h3>Datasets</h3>
+        <p>Consulte les jeux de données créés et leurs versions.</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('create_dataset') }}">+ Nouveau dataset</a>
+</section>
+
+<div class="panel">
+    <div class="panel-head">
+        <h4>Liste des datasets</h4>
+        <span>{{ datasets|length }} élément(s)</span>
+    </div>
+
+    {% if datasets %}
+        <div class="table-shell">
+            <table class="pro-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nom</th>
+                        <th>Description</th>
+                        <th>Versions</th>
+                        <th>Date création</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for dataset in datasets %}
+                    <tr>
+                        <td>#{{ dataset["id"] }}</td>
+                        <td>{{ dataset["name"] }}</td>
+                        <td>{{ dataset["description"] or "-" }}</td>
+                        <td>{{ dataset["versions_count"] }}</td>
+                        <td>{{ dataset["created_at"] }}</td>
+                        <td>
+                            <a class="btn btn-sm btn-primary" href="{{ url_for('dataset_detail', dataset_id=dataset['id']) }}">
+                                Ouvrir
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-box">
+            <h4>Aucun dataset disponible</h4>
+            <p>Crée un dataset pour structurer les données prêtes pour l’IA.</p>
+            <a class="btn btn-primary" href="{{ url_for('create_dataset') }}">Créer</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

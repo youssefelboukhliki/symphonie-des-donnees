@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h3>Détail du fichier #{{ file["id"] }}</h3>
+        <p>Consulte les informations, les images et l’historique des transformations.</p>
+    </div>
+</section>
+
+<div class="dashboard-grid">
+    <div class="metric-card">
+        <span>Statut</span>
+        <strong>{{ file["status"] }}</strong>
+    </div>
+    <div class="metric-card">
+        <span>Type</span>
+        <strong>{{ file["file_type"] }}</strong>
+    </div>
+    <div class="metric-card">
+        <span>Catégorie</span>
+        <strong>{{ file["category"] or "-" }}</strong>
+    </div>
+    <div class="metric-card">
+        <span>Taille</span>
+        <strong>{{ file["size"] }}</strong>
+    </div>
+    <div class="metric-card">
+        <span>Date upload</span>
+        <strong>{{ file["upload_date"] }}</strong>
+    </div>
+</div>
+
+<div class="content-grid mt-24">
+    <div class="panel">
+        <div class="panel-head">
+            <h4>Informations générales</h4>
+        </div>
+
+        <div class="info-list">
+            <div><span>Nom interne</span><strong>{{ file["filename"] }}</strong></div>
+            <div><span>Nom original</span><strong>{{ file["original_name"] }}</strong></div>
+            <div><span>Description</span><strong>{{ file["description"] or "-" }}</strong></div>
+            <div><span>Tags</span><strong>{{ file["tags"] or "-" }}</strong></div>
+            <div><span>Date de capture</span><strong>{{ file["capture_date"] or "-" }}</strong></div>
+        </div>
+
+        <form method="POST" action="{{ url_for('process_file', file_id=file['id']) }}" class="mt-24">
+            <button type="submit" class="btn btn-primary">Traiter le fichier</button>
+        </form>
+    </div>
+
+    <div class="panel">
+        <div class="panel-head">
+            <h4>Image source</h4>
+        </div>
+
+        {% if raw_image_path %}
+            <img src="{{ raw_image_path }}" alt="Image source" class="preview-image">
+        {% else %}
+            <p>Aucune image source disponible.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="panel mt-24">
+    <div class="panel-head">
+        <h4>Image traitée</h4>
+    </div>
+
+    {% if processed_image_path %}
+        <img src="{{ processed_image_path }}" alt="Image traitée" class="preview-image">
+    {% else %}
+        <p>Aucune image traitée disponible pour le moment.</p>
+    {% endif %}
+</div>
+
+<div class="panel mt-24">
+    <div class="panel-head">
+        <h4>Historique des transformations</h4>
+    </div>
+
+    {% if transformations %}
+        <div class="table-shell">
+            <table class="pro-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Transformation</th>
+                        <th>Chemin sortie</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tr in transformations %}
+                    <tr>
+                        <td>{{ tr["id"] }}</td>
+                        <td>{{ tr["transformation_type"] }}</td>
+                        <td>{{ tr["output_path"] }}</td>
+                        <td>{{ tr["transformation_date"] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-box left">
+            <h4>Aucune transformation</h4>
+            <p>Le fichier n’a pas encore été traité.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

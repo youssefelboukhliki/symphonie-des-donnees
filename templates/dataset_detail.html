@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h3>Dataset : {{ dataset["name"] }}</h3>
+        <p>{{ dataset["description"] or "Aucune description." }}</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('create_new_version', dataset_id=dataset['id']) }}">
+        <button type="submit" class="btn btn-primary">Créer une nouvelle version</button>
+    </form>
+</section>
+
+{% if version_details %}
+    {% for item in version_details %}
+    <div class="panel mt-24">
+        <div class="panel-head">
+            <div>
+                <h4>Version {{ item.version["version_number"] }}</h4>
+                <p><strong>Commentaire :</strong> {{ item.version["comment"] or "-" }}</p>
+            </div>
+            <span>{{ item.version["created_at"] }}</span>
+        </div>
+
+        <div class="kpi-row">
+            <div class="kpi-card">
+                <span>Train</span>
+                <strong>{{ item.counts["train"] }}</strong>
+            </div>
+            <div class="kpi-card">
+                <span>Validation</span>
+                <strong>{{ item.counts["validation"] }}</strong>
+            </div>
+            <div class="kpi-card">
+                <span>Test</span>
+                <strong>{{ item.counts["test"] }}</strong>
+            </div>
+        </div>
+
+        {% if item.files %}
+        <div class="table-shell mt-24">
+            <table class="pro-table">
+                <thead>
+                    <tr>
+                        <th>ID liaison</th>
+                        <th>Nom fichier</th>
+                        <th>Nom original</th>
+                        <th>Catégorie</th>
+                        <th>Split</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for f in item.files %}
+                    <tr>
+                        <td>{{ f["id"] }}</td>
+                        <td>{{ f["filename"] }}</td>
+                        <td>{{ f["original_name"] }}</td>
+                        <td>{{ f["category"] or "-" }}</td>
+                        <td><span class="status status-default">{{ f["split_type"] }}</span></td>
+                        <td><span class="status status-assigned">{{ f["status"] }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-box left">
+            <h4>Aucun fichier</h4>
+            <p>Cette version ne contient pas encore de fichiers.</p>
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+{% else %}
+    <div class="panel">
+        <div class="empty-box">
+            <h4>Aucune version disponible</h4>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

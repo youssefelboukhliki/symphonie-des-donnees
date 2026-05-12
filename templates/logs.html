@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h3>Logs système</h3>
+        <p>Historique des actions et événements de la plateforme.</p>
+    </div>
+</section>
+
+<div class="panel">
+    <div class="panel-head">
+        <h4>Historique</h4>
+        <span>{{ logs|length }} log(s)</span>
+    </div>
+
+    {% if logs %}
+        <div class="table-shell">
+            <table class="pro-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Action</th>
+                        <th>Target ID</th>
+                        <th>Détails</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td>{{ log["id"] }}</td>
+                        <td>{{ log["action_type"] }}</td>
+                        <td>{{ log["target_id"] if log["target_id"] is not none else "-" }}</td>
+                        <td>{{ log["details"] or "-" }}</td>
+                        <td>{{ log["created_at"] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-box">
+            <h4>Aucun log disponible</h4>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

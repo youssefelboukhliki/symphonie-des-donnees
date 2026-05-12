@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h3>Training</h3>
+        <p>Entraîne un modèle à partir d’une version de dataset.</p>
+    </div>
+</section>
+
+<div class="content-grid">
+    <div class="panel">
+        <div class="panel-head">
+            <h4>Lancer un entraînement</h4>
+        </div>
+
+        <form method="POST" action="{{ url_for('run_training') }}" class="form-stack">
+            <div class="form-group">
+                <label for="dataset_version_id">Version de dataset</label>
+                <select id="dataset_version_id" name="dataset_version_id" required>
+                    <option value="">Sélectionner une version</option>
+                    {% for version in versions %}
+                    <option value="{{ version['version_id'] }}">
+                        {{ version["dataset_name"] }} - version {{ version["version_number"] }} (id {{ version["version_id"] }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Lancer le training</button>
+        </form>
+    </div>
+
+    <div class="panel">
+        <div class="panel-head">
+            <h4>Conditions minimales</h4>
+        </div>
+
+        <div class="info-list">
+            <div><span>Dataset</span><strong>Version existante</strong></div>
+            <div><span>Données</span><strong>Fichiers traités</strong></div>
+            <div><span>Labels</span><strong>Catégories définies</strong></div>
+            <div><span>Classes</span><strong>Au moins 2</strong></div>
+        </div>
+    </div>
+</div>
+
+<div class="panel mt-24">
+    <div class="panel-head">
+        <h4>Historique des modèles entraînés</h4>
+    </div>
+
+    {% if trained_models %}
+        <div class="table-shell">
+            <table class="pro-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nom modèle</th>
+                        <th>Version dataset</th>
+                        <th>Accuracy</th>
+                        <th>Chemin modèle</th>
+                        <th>Date entraînement</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for model in trained_models %}
+                    <tr>
+                        <td>{{ model["id"] }}</td>
+                        <td>{{ model["model_name"] }}</td>
+                        <td>{{ model["dataset_version_id"] }}</td>
+                        <td>{{ "%.4f"|format(model["accuracy"]) if model["accuracy"] is not none else "-" }}</td>
+                        <td>{{ model["model_path"] or "-" }}</td>
+                        <td>{{ model["trained_at"] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-box left">
+            <h4>Aucun modèle entraîné</h4>
+            <p>Lance un premier entraînement pour remplir ce registre.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

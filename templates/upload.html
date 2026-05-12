@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h3>Importer un fichier</h3>
+        <p>Ajoute une image avec ses métadonnées pour l’intégrer au pipeline.</p>
+    </div>
+</section>
+
+<div class="content-grid">
+    <div class="panel">
+        <div class="panel-head">
+            <h4>Formulaire d’import</h4>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" class="form-stack">
+            <div class="form-group">
+                <label for="file">Fichier image</label>
+                <input type="file" id="file" name="file" required>
+            </div>
+
+            <div class="form-group">
+                <label for="category">Catégorie</label>
+                <input type="text" id="category" name="category" placeholder="Ex: route, art, panneau">
+            </div>
+
+            <div class="form-group">
+                <label for="tags">Tags</label>
+                <input type="text" id="tags" name="tags" placeholder="Ex: urbain, accessibilité">
+            </div>
+
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" rows="4" placeholder="Description du fichier"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="capture_date">Date de capture</label>
+                <input type="date" id="capture_date" name="capture_date">
+            </div>
+
+            <button type="submit" class="btn btn-primary">Importer le fichier</button>
+        </form>
+    </div>
+
+    <div class="panel">
+        <div class="panel-head">
+            <h4>Informations</h4>
+        </div>
+
+        <div class="info-list">
+            <div><span>Formats acceptés</span><strong>png, jpg, jpeg, gif, bmp, webp</strong></div>
+            <div><span>Étape suivante</span><strong>Traitement du fichier</strong></div>
+            <div><span>Usage</span><strong>Dataset & entraînement IA</strong></div>
+        </div>
+    </div>
+</div>
+{% endblock %}

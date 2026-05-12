@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero-panel">
+    <div class="hero-left">
+        <span class="hero-badge">Projet fil rouge - Master IA</span>
+        <h3>Plateforme intelligente de gestion du cycle de vie des données</h3>
+        <p>
+            Cette plateforme permet d’importer, transformer, structurer, versionner
+            et exploiter les données pour entraîner des modèles d’intelligence artificielle
+            puis effectuer des prédictions.
+        </p>
+
+        <div class="hero-actions">
+            <a class="btn btn-primary" href="{{ url_for('upload_file') }}">Importer un fichier</a>
+            <a class="btn btn-secondary" href="{{ url_for('datasets') }}">Voir les datasets</a>
+        </div>
+    </div>
+
+    <div class="hero-right">
+        <div class="mini-card">
+            <span>Dernière accuracy</span>
+            <strong>
+                {% if last_accuracy is not none %}
+                    {{ "%.4f"|format(last_accuracy) }}
+                {% else %}
+                    N/A
+                {% endif %}
+            </strong>
+        </div>
+        <div class="mini-card">
+            <span>Pipeline</span>
+            <strong>Actif</strong>
+        </div>
+    </div>
+</section>
+
+<div class="dashboard-grid mt-24">
+    <div class="metric-card">
+        <span>Fichiers</span>
+        <strong>{{ total_files }}</strong>
+    </div>
+    <div class="metric-card">
+        <span>Datasets</span>
+        <strong>{{ total_datasets }}</strong>
+    </div>
+    <div class="metric-card">
+        <span>Versions</span>
+        <strong>{{ total_versions }}</strong>
+    </div>
+    <div class="metric-card">
+        <span>Modèles</span>
+        <strong>{{ total_models }}</strong>
+    </div>
+    <div class="metric-card">
+        <span>Statut</span>
+        <strong>Ready</strong>
+    </div>
+</div>
+
+<section class="page-head mt-24">
+    <div>
+        <h3>Actions rapides</h3>
+        <p>Accès direct aux principales étapes du pipeline.</p>
+    </div>
+</section>
+
+<div class="quick-actions-grid">
+    <a href="{{ url_for('upload_file') }}" class="action-card">
+        <h4>1. Importation</h4>
+        <p>Ajouter un nouveau fichier avec ses métadonnées.</p>
+    </a>
+
+    <a href="{{ url_for('datasets') }}" class="action-card">
+        <h4>2. Dataset</h4>
+        <p>Créer et gérer les versions des jeux de données.</p>
+    </a>
+
+    <a href="{{ url_for('training_page') }}" class="action-card">
+        <h4>3. Training</h4>
+        <p>Entraîner un modèle sur une version de dataset.</p>
+    </a>
+
+    <a href="{{ url_for('prediction_page') }}" class="action-card">
+        <h4>4. Prediction</h4>
+        <p>Prédire la catégorie d’une nouvelle image.</p>
+    </a>
+</div>
+
+<section class="page-head mt-24">
+    <div>
+        <h3>Cycle de vie des données</h3>
+        <p>Vue simplifiée du pipeline global du projet.</p>
+    </div>
+</section>
+
+<div class="pipeline-grid">
+    <div class="pipeline-step">
+        <span>01</span>
+        <h4>Importation</h4>
+        <p>Ajout des fichiers via l’interface.</p>
+    </div>
+
+    <div class="pipeline-step">
+        <span>02</span>
+        <h4>Traitement</h4>
+        <p>Préparation et transformation des images.</p>
+    </div>
+
+    <div class="pipeline-step">
+        <span>03</span>
+        <h4>Dataset</h4>
+        <p>Organisation en versions et splits.</p>
+    </div>
+
+    <div class="pipeline-step">
+        <span>04</span>
+        <h4>Training</h4>
+        <p>Entraînement des modèles d’IA.</p>
+    </div>
+
+    <div class="pipeline-step">
+        <span>05</span>
+        <h4>Prediction</h4>
+        <p>Utilisation du modèle sur une nouvelle image.</p>
+    </div>
+</div>
+
+<section class="page-head mt-24">
+    <div>
+        <h3>Derniers fichiers importés</h3>
+        <p>Aperçu des derniers éléments intégrés dans la plateforme.</p>
+    </div>
+</section>
+
+<div class="panel">
+    {% if files and files|length > 0 %}
+        <div class="table-shell">
+            <table class="pro-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nom</th>
+                        <th>Original</th>
+                        <th>Type</th>
+                        <th>Statut</th>
+                        <th>Catégorie</th>
+                        <th>Date</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for file in files %}
+                    <tr>
+                        <td>#{{ file["id"] }}</td>
+                        <td>{{ file["filename"] }}</td>
+                        <td>{{ file["original_name"] }}</td>
+                        <td>{{ file["file_type"] }}</td>
+                        <td>
+                            <span class="status
+                                {% if file['status'] == 'uploaded' %}status-uploaded
+                                {% elif file['status'] == 'processed' %}status-processed
+                                {% elif file['status'] == 'assigned' %}status-assigned
+                                {% else %}status-default{% endif %}">
+                                {{ file["status"] }}
+                            </span>
+                        </td>
+                        <td>{{ file["category"] or "-" }}</td>
+                        <td>{{ file["upload_date"] }}</td>
+                        <td>
+                            <a class="btn btn-sm btn-primary" href="{{ url_for('file_detail', file_id=file['id']) }}">
+                                Ouvrir
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-box">
+            <h4>Aucun fichier disponible</h4>
+            <p>Ajoute un premier fichier pour démarrer le pipeline.</p>
+            <a class="btn btn-primary" href="{{ url_for('upload_file') }}">Importer</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
